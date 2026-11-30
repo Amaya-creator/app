@@ -6,8 +6,7 @@ ni frais abusifs.
 
 Deux types de comptes cohabitent :
 
-- **Étudiant(e)** — inscription avec un e-mail universitaire (`@ac.ma`) ouvrant droit au badge
-  « étudiant vérifié » après validation d'un code à 6 chiffres ;
+- **Étudiant(e)** — inscription avec **n'importe quel e-mail valide** (universitaire ou personnel) ;
 - **Propriétaire ou agent immobilier** — inscription libre avec n'importe quel e-mail valide
   (ils ne sont **pas** forcément des étudiants), identifiés par un badge dédié et par leur
   téléphone / documents.
@@ -64,11 +63,11 @@ Pour repartir de zéro : supprimez le dossier `data/` puis relancez l'applicatio
   Casablanca, ENSIAS, EMI, ENSA, EST, FST, INPT, INSEA…)
 
 ### 2. Deux types de comptes : étudiants, propriétaires et agents
-- **Étudiant(e)** : l'inscription exige une adresse universitaire marocaine (`@ac.ma`,
-  `@ensias.ac.ma`…), puis un **code à 6 chiffres** est validé (mode démonstration : le code
-  s'affiche dans l'app, faute de serveur de messagerie connecté) → badge « étudiant vérifié ».
+- **Étudiant(e)** : inscription avec n'importe quel e-mail valide (universitaire ou personnel).
+  Le champ « Université / école » permet de préciser son établissement.
 - **Propriétaire ou agent** : inscription avec n'importe quel e-mail valide — ils ne sont pas
-  forcément des étudiants. Badge « Propriétaire / Agent » et score de fiabilité distinct.
+  forcément des étudiants, et le champ université ne leur est pas demandé. Badge
+  « Propriétaire / Agent » et score de fiabilité distinct.
 - Les deux peuvent publier, contacter et signaler.
 
 ### 3. Messagerie directe, sans intermédiaire
@@ -112,7 +111,7 @@ app/
 ├── core/
 │   ├── db.py              # Schéma SQLite + seed démo (EDUDAR_DEMO=1)
 │   ├── i18n.py            # Traductions FR / الدارجة
-│   ├── auth.py            # Inscription, connexion, vérification @ac.ma
+│   ├── auth.py            # Inscription et connexion
 │   ├── listings.py        # Recherche, publication, favoris, score de fiabilité
 │   ├── images.py          # Téléversement, miniatures et suppression des photos
 │   ├── messaging.py       # Conversations et messages
@@ -125,20 +124,19 @@ app/
     ├── publish.py         # Publication
     ├── inbox.py           # Messagerie
     ├── budget.py          # Calculateur
-    ├── profile.py         # Profil + vérification + annonces
+    ├── profile.py         # Profil, annonces et favoris
     └── account.py         # Connexion / inscription
 ```
 
 ## 🔐 Sécurité (état du prototype)
 
 - Mots de passe hachés avec **PBKDF2-HMAC-SHA256** (120 000 itérations + sel aléatoire)
-- La vérification par e-mail est **simulée** : aucun e-mail n'est réellement envoyé
+- Aucune vérification d'e-mail n'est imposée : n'importe quelle adresse valide peut s'inscrire
 - Les données vivent dans un fichier local, non chiffré — à remplacer par une vraie base
   (Supabase, PostgreSQL…) avant toute mise en production
 
 ## 🧭 Pistes pour la suite
 
-- Envoi réel des codes de vérification (SMTP / Resend)
 - Stockage des photos sur un cloud (S3 / Supabase Storage)
 - Carte des logements (folium / pydeck) et calcul de distance fac ↔ logement
 - Avis et notation entre étudiants
