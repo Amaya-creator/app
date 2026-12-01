@@ -1,4 +1,4 @@
-"""Edu-Dar — logement étudiant au Maroc, sans agence.
+"""KariBe — logement étudiant au Maroc, sans agence.
 
 Point d'entrée Streamlit : lance `streamlit run app.py`.
 """
@@ -16,9 +16,13 @@ from core import premium
 from core import ui
 from core.i18n import LANGS, t
 
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO = ASSETS / "logo_karibe.png"        # logo KariBe ; absent -> repli sur logo.svg / emoji
+FAVICON = ASSETS / "logo_karibe_favicon.png"   # oiseau + maison, carré : lisible en petit
+
 st.set_page_config(
-    page_title="Edu-Dar — Logement étudiant au Maroc",
-    page_icon="🏠",
+    page_title="KariBe — Logement étudiant au Maroc",
+    page_icon=str(FAVICON) if FAVICON.exists() else (str(LOGO) if LOGO.exists() else "🏠"),
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -39,9 +43,11 @@ admin = auth.is_admin(user)
 # --------------------------------------------------------------------------- #
 # Logo tout en haut du menu
 # --------------------------------------------------------------------------- #
-ASSETS = Path(__file__).resolve().parent / "assets"
-st.logo(str(ASSETS / ("logo_dark.svg" if ui.is_dark() else "logo.svg")),
-        size="large", icon_image=str(ASSETS / "logo_icon.svg"))
+if LOGO.exists():
+    st.logo(str(LOGO), size="large", icon_image=str(LOGO))
+else:
+    st.logo(str(ASSETS / ("logo_dark.svg" if ui.is_dark() else "logo.svg")),
+            size="large", icon_image=str(ASSETS / "logo_icon.svg"))
 
 
 # --------------------------------------------------------------------------- #

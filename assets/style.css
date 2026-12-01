@@ -1,9 +1,13 @@
 :root{
-  --teal:#0f766e;
-  --teal-dark:#115e59;
-  --teal-soft:#ccfbf1;
-  --sand:#f59e0b;
-  --sand-dark:#b45309;
+  /* Couleurs du logo KariBe : --teal / --sand = teintes exactes (fonds, boutons) ;
+     --teal-dark / --sand-dark = versions foncées de la même teinte pour le TEXTE (contraste >= 4,5:1) */
+  --teal:#5caca2;
+  --teal-dark:#2a6f67;
+  --teal-soft:#d9eeeb;
+  --on-teal:#0b2b27;          /* texte posé sur un fond --teal */
+  --sand:#e06e23;
+  --sand-dark:#a84a14;
+  --sand-soft:#fde8d7;
   --cream:#fdfaf4;
   --ink:#1c1917;
   --muted:#78716c;
@@ -14,8 +18,8 @@
 
 .stApp{
   background:
-    radial-gradient(1200px 500px at 90% -10%, #fff7ed 0%, rgba(255,247,237,0) 60%),
-    radial-gradient(900px 400px at -10% 10%, #ecfdf5 0%, rgba(236,253,245,0) 55%),
+    radial-gradient(1200px 500px at 90% -10%, #fff1e6 0%, rgba(255,241,230,0) 60%),
+    radial-gradient(900px 400px at -10% 10%, #e8f5f3 0%, rgba(232,245,243,0) 55%),
     var(--cream);
 }
 
@@ -33,7 +37,7 @@ section[data-testid="stSidebar"]{
 }
 
 /* ---------- Menu latéral ---------- */
-[data-testid="stSidebarLogo"]{ height:2.6rem !important; max-width:13rem; }
+[data-testid="stSidebarLogo"]{ height:3.2rem !important; max-width:14rem; }
 [data-testid="stSidebarHeader"]{ padding-bottom:.4rem; }
 
 /* Titres de rubrique en petites majuscules */
@@ -63,11 +67,11 @@ section[data-testid="stSidebar"]{
 /* Onglet actif : fond coloré */
 [data-testid="stSidebarNavLink"][aria-current="page"]{
   background:var(--teal) !important;
-  box-shadow:0 6px 16px -10px rgba(15,118,110,.8);
+  box-shadow:0 6px 16px -10px rgba(92,172,162,.8);
 }
 [data-testid="stSidebarNavLink"][aria-current="page"] span,
 [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"]{
-  color:#ffffff !important; font-weight:700;
+  color:var(--on-teal) !important; font-weight:700;
 }
 
 /* Contenu sous le menu (compte, langue, thème) poussé tout en bas */
@@ -91,12 +95,12 @@ section[data-testid="stSidebar"]{
 }
 [class*="st-key-nav_about"] [data-testid="stPageLink-NavLink"]:hover{ background:var(--teal-soft) !important; }
 .st-key-nav_about_active [data-testid="stPageLink-NavLink"]{
-  background:var(--teal) !important; box-shadow:0 6px 16px -10px rgba(15,118,110,.8);
+  background:var(--teal) !important; box-shadow:0 6px 16px -10px rgba(92,172,162,.8);
 }
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] span,
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] p,
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMaterial"]{
-  color:#ffffff !important; font-weight:700;
+  color:var(--on-teal) !important; font-weight:700;
 }
 /* Langue et thème lisibles quel que soit le thème natif du navigateur */
 [data-testid="stSidebarUserContent"] label,
@@ -112,9 +116,9 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 .k-brand{ display:flex; align-items:center; gap:.65rem; margin-bottom:.2rem; }
 .k-brand .logo{
   width:44px;height:44px;border-radius:14px;flex:0 0 44px;
-  background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);
-  color:#fff;display:flex;align-items:center;justify-content:center;
-  font-size:22px;box-shadow:0 6px 16px rgba(15,118,110,.32);
+  background:var(--teal);
+  color:var(--on-teal);display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:0 6px 16px rgba(92,172,162,.45);
 }
 .k-brand .name{ font-size:1.25rem; font-weight:800; letter-spacing:-.02em; color:var(--teal-dark); line-height:1.1;}
 .k-brand .name span{ color: var(--sand-dark); }
@@ -123,9 +127,9 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 /* ---------- Hero ---------- */
 .k-hero{
   position:relative; overflow:hidden;
-  background:linear-gradient(135deg,#0f766e 0%, #115e59 55%, #134e4a 100%);
+  background:linear-gradient(135deg,#3f8f85 0%, #2e7a71 55%, #25645d 100%);
   border-radius:26px; padding:2.6rem 2.4rem; color:#fff;
-  box-shadow:0 22px 45px -25px rgba(17,94,89,.75);
+  box-shadow:0 22px 45px -25px rgba(46,122,113,.7);
   margin-bottom:24px;   /* espace avant les boutons de l'accueil */
 }
 /* Bandeau photo : plus haut, texte centré verticalement ; l'image et le voile
@@ -138,7 +142,7 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 .k-hero-photo .k-tag{ background:rgba(255,255,255,.16); backdrop-filter:blur(2px); }
 .k-hero::after{
   content:""; position:absolute; right:-70px; top:-70px; width:280px; height:280px;
-  background:radial-gradient(circle, rgba(245,158,11,.55) 0%, rgba(245,158,11,0) 70%);
+  background:radial-gradient(circle, rgba(224,110,35,.6) 0%, rgba(224,110,35,0) 70%);
 }
 .k-hero h1{ margin:0 0 .4rem; font-size:2.05rem; font-weight:800; letter-spacing:-.03em; }
 .k-hero p{ margin:0; font-size:1.02rem; opacity:.92; max-width:640px; line-height:1.6; color:#fff; }
@@ -179,7 +183,7 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
   font-size:.7rem; font-weight:700; letter-spacing:.02em;
 }
 .k-pill.type{ background:var(--teal-soft); color:var(--teal-dark); }
-.k-pill.offer{ background:#fef3c7; color:#92400e; }
+.k-pill.offer{ background:var(--sand-soft); color:var(--sand-dark); }
 .k-pill.charges{ background:#dcfce7; color:#166534; }
 .k-pill.warn{ background:#fee2e2; color:#991b1b; }
 .k-pill.ok{ background:#dcfce7; color:#166534; }
@@ -212,7 +216,7 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
   transition:transform .16s ease, box-shadow .16s ease; }
 .k-step:hover{ transform:translateY(-3px); box-shadow:0 16px 30px -20px rgba(28,25,23,.5); }
 .k-step .n{
-  width:30px;height:30px;border-radius:10px;background:#fef3c7;color:var(--sand-dark);
+  width:30px;height:30px;border-radius:10px;background:var(--sand-soft);color:var(--sand-dark);
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;margin-bottom:.55rem;
 }
 .k-step h4{ margin:.1rem 0 .3rem; font-size:.95rem; }
@@ -228,7 +232,7 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 
 /* ---------- Chat ---------- */
 .k-msg{ padding:.55rem .85rem; border-radius:16px; font-size:.9rem; line-height:1.5; max-width:78%; }
-.k-msg.me{ background:var(--teal); color:#fff; border-bottom-right-radius:5px; margin-left:auto; }
+.k-msg.me{ background:var(--teal); color:var(--on-teal); border-bottom-right-radius:5px; margin-left:auto; }
 .k-msg.them{ background:#fff; border:1px solid var(--line); border-bottom-left-radius:5px; }
 .k-msg .who{ font-size:.68rem; opacity:.75; margin-bottom:.1rem; font-weight:700; }
 .k-thread{ display:flex; flex-direction:column; gap:.45rem; }
@@ -239,9 +243,10 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 
 /* ---------- Buttons ---------- */
 .stButton>button[kind="primary"]{
-  background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);
+  background:var(--teal); color:var(--on-teal);
   border:none; border-radius:12px; font-weight:700; padding:.5rem 1.1rem;
 }
+.stButton>button[kind="primary"] p{ color:var(--on-teal) !important; }
 .stButton>button[kind="primary"]:hover{ filter:brightness(1.08); }
 .stButton>button[kind="secondary"]{
   border-radius:12px; border:1px solid var(--line); background:#fff; font-weight:600;
@@ -252,7 +257,7 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
   transition:transform .14s ease, box-shadow .14s ease, filter .14s ease;
 }
 .stButton>button:hover, .stFormSubmitButton>button:hover, .stDownloadButton>button:hover{
-  transform:translateY(-2px); box-shadow:0 10px 20px -12px rgba(15,118,110,.55);
+  transform:translateY(-2px); box-shadow:0 10px 20px -12px rgba(92,172,162,.6);
 }
 .stButton>button:active, .stFormSubmitButton>button:active{ transform:translateY(0); }
 
@@ -302,13 +307,13 @@ div[data-testid="stDialog"]{ border-radius:24px; }
 .k-sep{ height:1px; background:var(--line); margin:.9rem 0; }
 
 /* --- Avis et notes --- */
-.k-stars{ color:#f59e0b; letter-spacing:1px; }
+.k-stars{ color:#e06e23; letter-spacing:1px; }
 .k-stars .off{ color:#d6d3d1; }
 .k-rating{ margin-top:.4rem; font-size:.86rem; }
 .k-rating.none{ color:var(--muted); font-size:.78rem; }
-.k-review-reply{ border-left:3px solid #0f766e; background:rgba(15,118,110,.07); border-radius:0 8px 8px 0;
+.k-review-reply{ border-left:3px solid var(--teal); background:rgba(92,172,162,.12); border-radius:0 8px 8px 0;
                  padding:.4rem .7rem; margin-top:.5rem; font-size:.88rem; }
-.k-pill.demo{ background:#fef3c7; color:#92400e; }
+.k-pill.demo{ background:var(--sand-soft); color:var(--sand-dark); }
 .k-review-crit{ display:flex; flex-wrap:wrap; gap:.2rem 1rem; margin-top:.25rem; }
 
 /* --- Score de confiance : étiquette + bulle d'aide --- */
@@ -319,8 +324,8 @@ div[data-testid="stDialog"]{ border-radius:24px; }
 .k-info:hover, .k-info:focus{ opacity:1; outline:none; }
 
 /* --- Premium, mise en avant --- */
-.k-pill.featured{ background:#fef3c7; color:#92400e; }
-.k-pill.premium{ background:#fde68a; color:#78350f; }
+.k-pill.featured{ background:var(--sand-soft); color:var(--sand-dark); }
+.k-pill.premium{ background:var(--sand); color:#2a1204; }
 .k-plan .k-perks{ margin:.5rem 0 .2rem 1.1rem; padding:0; font-size:.88rem; line-height:1.6; }
 
 /* --- Carte Premium (une seule grande carte centrée) --- */
@@ -338,11 +343,12 @@ div[data-testid="stDialog"]{ border-radius:24px; }
    (Streamlit les affichait en rouge, la règle ci-dessus ne visant que .stButton) */
 .stFormSubmitButton>button[kind="primaryFormSubmit"],
 [data-testid="stBaseButton-primaryFormSubmit"]{
-  background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);
-  border:none; border-radius:12px; font-weight:700; padding:.5rem 1.1rem; color:#fff;
+  background:var(--teal);
+  border:none; border-radius:12px; font-weight:700; padding:.5rem 1.1rem; color:var(--on-teal);
 }
+[data-testid="stBaseButton-primaryFormSubmit"] p{ color:var(--on-teal) !important; }
 .stFormSubmitButton>button[kind="primaryFormSubmit"]:hover,
-[data-testid="stBaseButton-primaryFormSubmit"]:hover{ filter:brightness(1.08); color:#fff; }
+[data-testid="stBaseButton-primaryFormSubmit"]:hover{ filter:brightness(1.06); color:var(--on-teal); }
 
 /* --- Publicités fictives : un seul composant (core/ads.py), variantes banner / card / side --- */
 .k-ad{ position:relative; border:1px dashed rgba(28,25,23,.28); border-radius:14px; color:#1c1917;

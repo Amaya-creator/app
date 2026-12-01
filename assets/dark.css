@@ -1,16 +1,19 @@
 /* ==========================================================================
-   Edu-Dar — thème sombre
+   KariBe — thème sombre
    Injecté APRÈS style.css lorsque le mode sombre est actif.
    On redéfinit les variables puis on surcharge les composants Streamlit
    (thème natif laissé en clair pour rester déterministe).
    ========================================================================== */
 
 :root{
-  --teal:#14b8a6;
-  --teal-dark:#5eead4;
-  --teal-soft:#0f3b36;
-  --sand:#fbbf24;
-  --sand-dark:#fcd34d;
+  /* Teintes exactes du logo KariBe pour les fonds ; versions éclaircies pour le texte */
+  --teal:#5caca2;
+  --teal-dark:#8fcfc6;
+  --teal-soft:#1c3b37;
+  --on-teal:#07211e;
+  --sand:#e06e23;
+  --sand-dark:#f09a62;
+  --sand-soft:#3a2314;
   --cream:#0e1413;
   --ink:#e8e6e3;
   --muted:#9ca3af;
@@ -85,7 +88,7 @@ section[data-testid="stSidebar"]{
 
 /* ---------- Badges ---------- */
 .k-pill.type{ background:var(--teal-soft); color:var(--teal-dark); }
-.k-pill.offer{ background:#3a2a0e; color:#fcd34d; }
+.k-pill.offer{ background:var(--sand-soft); color:var(--sand-dark); }
 .k-pill.charges, .k-pill.ok{ background:#0f3324; color:#86efac; }
 .k-pill.warn{ background:#3a1516; color:#fca5a5; }
 .k-pill.furn{ background:var(--surface-3); color:#d6d3d1; }
@@ -96,9 +99,9 @@ section[data-testid="stSidebar"]{
 .k-stat .l{ color:var(--muted) !important; }
 .k-card:hover, .k-stat:hover, .k-step:hover{ box-shadow:0 16px 30px -18px rgba(0,0,0,.95) !important; }
 .stButton>button:hover, .stFormSubmitButton>button:hover, .stDownloadButton>button:hover{
-  box-shadow:0 10px 22px -12px rgba(20,184,166,.45) !important;
+  box-shadow:0 10px 22px -12px rgba(92,172,162,.45) !important;
 }
-.k-step .n{ background:#3a2a0e !important; color:var(--sand-dark) !important; }
+.k-step .n{ background:var(--sand-soft) !important; color:var(--sand-dark) !important; }
 .k-trust .track{ background:var(--surface-3) !important; }
 
 /* ---------- Encarts d'alerte ---------- */
@@ -109,7 +112,7 @@ section[data-testid="stSidebar"]{
 .k-alert.info{ background:#12223a !important; border-color:#1e3a5f !important; color:#bfdbfe !important; }
 
 /* ---------- Messages de chat ---------- */
-.k-msg.me{ background:var(--teal) !important; color:#062521 !important; }
+.k-msg.me{ background:var(--teal) !important; color:var(--on-teal) !important; }
 .k-msg.them{ background:var(--surface) !important; }
 .k-day{ background:var(--surface) !important; color:var(--muted) !important; }
 
@@ -237,13 +240,13 @@ div[data-testid="stDialog"] [role="dialog"] *{ color:inherit; }
 [data-testid="stSidebarNavLink"][aria-current="page"]{ background:var(--teal) !important; }
 [data-testid="stSidebarNavLink"][aria-current="page"] span,
 [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"]{
-  color:#062521 !important;
+  color:var(--on-teal) !important;
 }
 [class*="st-key-nav_about"] [data-testid="stPageLink-NavLink"]:hover{ background:var(--surface-3) !important; }
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] span,
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] p,
 section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMaterial"]{
-  color:#062521 !important;
+  color:var(--on-teal) !important;
 }
 [data-testid="stNavSectionHeader"], [data-testid="stNavSectionHeader"] *{ color:var(--muted) !important; }
 [data-testid="stNavSectionHeader"] svg{ fill:var(--muted) !important; }
@@ -256,24 +259,26 @@ section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMa
 
 .k-mini, .k-trust, .k-trust-label, .k-foot-note{ color:var(--muted) !important; }
 .k-sep{ background:var(--line) !important; }
-code, pre{ background:var(--surface-2) !important; color:#a5f3ec !important; }
+code, pre{ background:var(--surface-2) !important; color:var(--teal-dark) !important; }
 
 /* --- Avis et notes --- */
 .k-stars .off{ color:#44403c !important; }
-.k-pill.demo{ background:#3a2a0b !important; color:#fcd34d !important; }
-.k-review-reply{ background:rgba(45,212,191,.08) !important; border-left-color:#2dd4bf !important; }
+.k-pill.demo{ background:var(--sand-soft) !important; color:var(--sand-dark) !important; }
+.k-review-reply{ background:rgba(92,172,162,.1) !important; border-left-color:var(--teal) !important; }
 
 /* --- Publicités fictives, Premium, mise en avant --- */
 .k-ad, .k-ad *{ color:#1c1917 !important; }
 .k-ad .k-ad-tag{ background:#1c1917 !important; color:#fff !important; }
-.k-pill.featured, .k-pill.premium{ background:#3a2a0b !important; color:#fcd34d !important; }
+.k-pill.featured{ background:var(--sand-soft) !important; color:var(--sand-dark) !important; }
+.k-pill.premium{ background:var(--sand) !important; color:#2a1204 !important; }
 
 /* --- Carte Premium --- */
-.k-plan{ border-color:#134e4a !important; }
-.k-plan-price{ color:#5eead4 !important; }
+.k-plan{ border-color:#2c4d49 !important; }
+.k-plan-price{ color:var(--teal-dark) !important; }
 .k-plan-name{ color:inherit; }
 .k-plan-state{ background:#0f3324 !important; color:#86efac !important; }
-[data-testid="stBaseButton-primaryFormSubmit"]{ color:#fff !important; }
+[data-testid="stBaseButton-primaryFormSubmit"], [data-testid="stBaseButton-primaryFormSubmit"] p,
+.stButton>button[kind="primary"], .stButton>button[kind="primary"] p{ color:var(--on-teal) !important; }
 
 [class*="st-key-adlink_"] a, [class*="st-key-adlink_"] a p{ color:var(--muted) !important; }
-[class*="st-key-adlink_"] a:hover, [class*="st-key-adlink_"] a:hover p{ color:#5eead4 !important; }
+[class*="st-key-adlink_"] a:hover, [class*="st-key-adlink_"] a:hover p{ color:var(--teal-dark) !important; }

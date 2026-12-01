@@ -595,7 +595,7 @@ def _seed(conn: sqlite3.Connection) -> None:
         """INSERT INTO users (full_name, first_name, last_name, email, password_hash, phone,
                               city, account_type, status, is_verified, created_at)
            VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-        ("Admin Edu-Dar", "Admin", "Edu-Dar", DEMO_ADMIN_EMAIL, hash_password("etudiant2026"),
+        ("Admin KariBe", "Admin", "KariBe", DEMO_ADMIN_EMAIL, hash_password("etudiant2026"),
          "0600-000000", "Rabat", "etudiant", "valide", 1, _days_ago(40)),
     )
 

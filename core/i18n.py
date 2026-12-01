@@ -40,9 +40,8 @@ FR = {
                   "peu fiables, des prix élevés, des logements éloignés de leur établissement et "
                   "des offres souvent mal adaptées à leur budget.",
     "ab.solution_t": "Notre solution",
-    "ab.solution": "Pour répondre à ce besoin, nous avons créé Edu-Dar, une plateforme de "
-                   "logement étudiant au Maroc. Son nom associe « Edu », pour l'éducation, et "
-                   "« Dar », qui signifie « maison » en arabe. L'application regroupe les offres "
+    "ab.solution": "Pour répondre à ce besoin, nous avons créé KariBe, une plateforme de "
+                   "logement étudiant au Maroc. L'application regroupe les offres "
                    "sur une seule plateforme et met en relation directe les étudiants et les "
                    "propriétaires.",
     "ab.how_t": "Comment ça marche",
@@ -57,7 +56,7 @@ FR = {
               "carte d'étudiant ou une attestation pour les étudiants, une CIN et un document "
               "lié au logement pour les propriétaires.",
     "ab.finance_t": "La dimension financière",
-    "ab.finance": "Edu-Dar intègre un calculateur de budget, qui aide l'étudiant à estimer ses "
+    "ab.finance": "KariBe intègre un calculateur de budget, qui aide l'étudiant à estimer ses "
                   "dépenses et à choisir un logement adapté à ses moyens. Côté économique, la "
                   "plateforme repose sur un modèle freemium : les fonctionnalités essentielles "
                   "restent gratuites, et des options payantes sont proposées aux propriétaires "
@@ -83,7 +82,7 @@ FR = {
 
     # --- Accueil ---
     "home.title": "Trouve ton logement étudiant, sans agence et sans frais abusifs.",
-    "home.sub": "Edu-Dar met en direct les étudiants marocains et les propriétaires ou agents de "
+    "home.sub": "KariBe met en direct les étudiants marocains et les propriétaires ou agents de "
                 "confiance : annonces vérifiées, colocation facile, contact direct. Zéro "
                 "commission cachée, zéro intermédiaire inutile.",
     "home.tag1": "0 DH de commission",
@@ -566,7 +565,7 @@ FR = {
     "rv.ad_on": "Annonce",
     # --- Premium et publicités (prototype : paiement simulé) ---
     "nav.premium": "Premium ⭐",
-    "pm.title": "Passe à Edu-Dar Premium",
+    "pm.title": "Passe à KariBe Premium",
     "pm.section": "Premium",
     "pm.badge": "Premium",
     "pm.sub": "Profite d'une expérience sans publicité et de plus de visibilité.",
@@ -648,7 +647,7 @@ ARY = {
 
     # --- Accueil ---
     "home.title": "لقي دارك للسكن الجامعي، بلا وكالة وبلا فلوس زايدة.",
-    "home.sub": "إيدو-دار كيربط الطلبة المغاربة مع الملاك والوكلاء الموثوقين: إعلانات موثوقين، كولوكيط ساهل، وتواصل مباشر. صفر عمولة مخفية، صفر وسيط زايد.",
+    "home.sub": "KariBe كيربط الطلبة المغاربة مع الملاك والوكلاء الموثوقين: إعلانات موثوقين، كولوكيط ساهل، وتواصل مباشر. صفر عمولة مخفية، صفر وسيط زايد.",
     "home.step1.d": "سجل بأي إيميل وصيفط الوثيقة ديالك: بطاقة الطالب ولا شهادة التسجيل للطلبة، البطاقة الوطنية ووثيقة السكنى للملاك. شي مسؤول كيراجع كل حساب.",
     "home.tag1": "0 درهم عمولة",
     "home.tag2": "حسابات متأكدة بالوثائق",
@@ -1075,7 +1074,7 @@ ARY = {
     "rv.ad_on": "الإعلان",
     # --- Premium et publicités (prototype : paiement simulé) ---
     "nav.premium": "بريميوم ⭐",
-    "pm.title": "دوز لإيدو-دار بريميوم",
+    "pm.title": "دوز ل KariBe بريميوم",
     "pm.section": "بريميوم",
     "pm.badge": "بريميوم",
     "pm.sub": "ستافد من تصفح بلا إشهارات ومن ظهور أكثر.",
@@ -1144,8 +1143,9 @@ def t(key: str, **kwargs) -> str:
     return text
 
 
+BRAND = "KariBe"
+
+
 def brand() -> str:
-    """Nom de l'application : 'Edu-Dar' en latin, « إيدو-دار » en arabe."""
-    if st.session_state.get("lang") == "ary":
-        return "إيدو-دار"
-    return 'Edu<span style="color:#b45309">-</span>Dar'
+    """Nom de l'application, identique en français et en darija (marque en lettres latines)."""
+    return BRAND

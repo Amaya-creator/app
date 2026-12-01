@@ -1,4 +1,4 @@
-"""À propos — présentation d'Edu-Dar et de l'équipe."""
+"""À propos — présentation de KariBe et de l'équipe."""
 
 import base64
 import html
