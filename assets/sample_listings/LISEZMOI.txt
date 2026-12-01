@@ -1,0 +1,3 @@
+Photos des annonces d'exemple (core/sample_data.py).
+Source : Unsplash (https://unsplash.com), licence Unsplash : usage libre, sans attribution obligatoire.
+Photos illustratives, sans lien avec les logements decrits.
