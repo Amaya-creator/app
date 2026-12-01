@@ -2,12 +2,14 @@
 
 import streamlit as st
 
+from core import ads
 from core import listings as L
 from core import reports as R
 from core import ui
 from core.i18n import t
 
 ui.hero()
+ads.show("banner", 0)
 
 b1, b2, b3 = st.columns([1.15, 1.15, 1.3])
 with b1:
@@ -24,10 +26,10 @@ st.write("")
 
 stats = L.count_stats()
 ui.stat_tiles({
-    str(stats["listings"]): t("home.stat.listings"),
-    str(stats["cities"]): t("home.stat.cities"),
-    str(stats["verified"]): t("home.stat.verified"),
-    str(stats["reports"]): t("home.stat.reports"),
+    t("home.stat.listings"): stats["listings"],
+    t("home.stat.cities"): stats["cities"],
+    t("home.stat.verified"): stats["verified"],
+    t("home.stat.reports"): stats["reports"],
 })
 
 # --------------------------------------------------------------------------- #
@@ -58,8 +60,7 @@ else:
         with col:
             ui.render(ui.listing_card(l))
             if st.button(f"👉 {t('l.details')}", key=f"home_d{l['id']}", use_container_width=True):
-                st.session_state["open_listing"] = l["id"]
-                ui.goto("views/listings.py")
+                ui.open_listing(l["id"])
     st.write("")
     if st.button(f"{t('home.see_all')} →"):
         ui.goto("views/listings.py")

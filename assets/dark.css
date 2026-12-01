@@ -93,6 +93,11 @@ section[data-testid="stSidebar"]{
 
 .k-price{ color:var(--teal-dark) !important; }
 .k-stat .v{ color:var(--teal-dark) !important; }
+.k-stat .l{ color:var(--muted) !important; }
+.k-card:hover, .k-stat:hover, .k-step:hover{ box-shadow:0 16px 30px -18px rgba(0,0,0,.95) !important; }
+.stButton>button:hover, .stFormSubmitButton>button:hover, .stDownloadButton>button:hover{
+  box-shadow:0 10px 22px -12px rgba(20,184,166,.45) !important;
+}
 .k-step .n{ background:#3a2a0e !important; color:var(--sand-dark) !important; }
 .k-trust .track{ background:var(--surface-3) !important; }
 
@@ -106,6 +111,7 @@ section[data-testid="stSidebar"]{
 /* ---------- Messages de chat ---------- */
 .k-msg.me{ background:var(--teal) !important; color:#062521 !important; }
 .k-msg.them{ background:var(--surface) !important; }
+.k-day{ background:var(--surface) !important; color:var(--muted) !important; }
 
 /* ---------- Boutons ---------- */
 .stButton>button[kind="secondary"],
@@ -224,6 +230,50 @@ div[data-testid="stDialog"] [role="dialog"] *{ color:inherit; }
 }
 
 /* ---------- Divers ---------- */
-.k-mini, .k-trust, .k-foot-note{ color:var(--muted) !important; }
+/* ---------- Menu latéral ---------- */
+[data-testid="stSidebarNavLink"] span{ color:var(--ink) !important; }
+[data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"]{ color:var(--teal-dark) !important; }
+[data-testid="stSidebarNavLink"]:hover{ background:var(--surface-3) !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"]{ background:var(--teal) !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"] span,
+[data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"]{
+  color:#062521 !important;
+}
+[class*="st-key-nav_about"] [data-testid="stPageLink-NavLink"]:hover{ background:var(--surface-3) !important; }
+section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] span,
+section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stPageLink-NavLink"] p,
+section[data-testid="stSidebar"] .st-key-nav_about_active [data-testid="stIconMaterial"]{
+  color:#062521 !important;
+}
+[data-testid="stNavSectionHeader"], [data-testid="stNavSectionHeader"] *{ color:var(--muted) !important; }
+[data-testid="stNavSectionHeader"] svg{ fill:var(--muted) !important; }
+
+/* ---------- Équipe (page À propos) ---------- */
+.k-member{ background:var(--surface) !important; border-color:var(--line) !important; }
+.k-member-name{ color:var(--ink) !important; }
+.k-avatar{ border-color:var(--surface-3) !important; }
+.k-avatar-empty{ background:var(--surface-3) !important; color:#d6d3d1 !important; }
+
+.k-mini, .k-trust, .k-trust-label, .k-foot-note{ color:var(--muted) !important; }
 .k-sep{ background:var(--line) !important; }
 code, pre{ background:var(--surface-2) !important; color:#a5f3ec !important; }
+
+/* --- Avis et notes --- */
+.k-stars .off{ color:#44403c !important; }
+.k-pill.demo{ background:#3a2a0b !important; color:#fcd34d !important; }
+.k-review-reply{ background:rgba(45,212,191,.08) !important; border-left-color:#2dd4bf !important; }
+
+/* --- Publicités fictives, Premium, mise en avant --- */
+.k-ad, .k-ad *{ color:#1c1917 !important; }
+.k-ad .k-ad-tag{ background:#1c1917 !important; color:#fff !important; }
+.k-pill.featured, .k-pill.premium{ background:#3a2a0b !important; color:#fcd34d !important; }
+
+/* --- Carte Premium --- */
+.k-plan{ border-color:#134e4a !important; }
+.k-plan-price{ color:#5eead4 !important; }
+.k-plan-name{ color:inherit; }
+.k-plan-state{ background:#0f3324 !important; color:#86efac !important; }
+[data-testid="stBaseButton-primaryFormSubmit"]{ color:#fff !important; }
+
+[class*="st-key-adlink_"] a, [class*="st-key-adlink_"] a p{ color:var(--muted) !important; }
+[class*="st-key-adlink_"] a:hover, [class*="st-key-adlink_"] a:hover p{ color:#5eead4 !important; }

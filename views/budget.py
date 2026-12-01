@@ -2,12 +2,14 @@
 
 import streamlit as st
 
+from core import ads
 from core import budget as B
 from core import ui
 from core.i18n import t
 from core.listings import fmt_mad
 
 st.title(f"💶 {t('b.title')}")
+ads.show("banner", 0)
 st.caption(t("b.sub"))
 st.write("")
 

@@ -7,12 +7,20 @@ venv/
 env/
 
 # --- Base de données locale (recréée au 1er lancement) ---
+# data/ contient aussi les photos, les documents chiffrés des utilisateurs (CIN, cartes
+# d'étudiant, justificatifs : data/private_docs/) et la clé locale data/.docs_key
 data/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 
-# --- Streamlit : ne jamais versionner les secrets ---
+# --- Secrets : ne jamais versionner (clé de chiffrement des documents, mots de passe) ---
+.env
+.env.*
 .streamlit/secrets.toml
+private_docs/
+.docs_key
 
 # --- OS / éditeurs ---
 .DS_Store

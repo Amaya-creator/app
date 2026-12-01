@@ -1,19 +1,18 @@
-"""Inscription, connexion et vérification du statut étudiant."""
+"""Inscription (avec justificatifs), connexion, statut de validation et administrateurs."""
 
 from __future__ import annotations
 
-import random
 import re
-from datetime import datetime, timedelta
 from time import time
 
 import streamlit as st
 
 from . import db
-from .db import ACADEMIC_DOMAINS
+from . import documents as D
 from .i18n import t
 
-CODE_TTL_MINUTES = 15
+ACCOUNT_TYPES = ("etudiant", "proprietaire")
+_PHONE = re.compile(r"^(?:0|\+212|00212)[5-7]\d{8}$")
 
 _CACHE = {}
 
@@ -59,13 +58,37 @@ def current_user() -> dict | None:
     return dict(row) if row else None
 
 
-def is_academic_email(email: str) -> bool:
-    email = (email or "").strip().lower()
-    return any(email.endswith("@" + d) or email.endswith("." + d) for d in ACADEMIC_DOMAINS)
-
-
 def _valid_email(email: str) -> bool:
     return re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", (email or "").strip().lower()) is not None
+
+
+def normalize_phone(phone: str) -> str:
+    return re.sub(r"[\s.\-()]", "", phone or "")
+
+
+def valid_phone(phone: str) -> bool:
+    """Numéro marocain : 05/06/07 + 8 chiffres, ou +212 / 00212."""
+    return _PHONE.match(normalize_phone(phone)) is not None
+
+
+def admin_emails() -> set[str]:
+    """E-mails administrateurs : EDUDAR_ADMIN_EMAILS ou `admin_emails` dans secrets.toml."""
+    raw = db.setting("admin_emails") or ""
+    emails = {e.strip().lower() for e in raw.split(",") if e.strip()}
+    if db.demo_mode():
+        emails.add(db.DEMO_ADMIN_EMAIL)
+    return emails
+
+
+def is_admin(user: dict | None) -> bool:
+    return bool(user) and (user.get("email") or "").lower() in admin_emails()
+
+
+def can_publish(user: dict | None) -> bool:
+    """Un propriétaire doit être validé pour publier ; un étudiant peut publier en attente."""
+    if not user:
+        return False
+    return user.get("account_type") != "proprietaire" or user.get("status") == "valide"
 
 
 def login(email: str, password: str) -> tuple[bool, str]:
@@ -80,45 +103,90 @@ def login(email: str, password: str) -> tuple[bool, str]:
 
 
 def register(
-    full_name: str,
+    account_type: str,
+    first_name: str,
+    last_name: str,
     email: str,
+    phone: str,
     password: str,
     password2: str,
-    phone: str,
-    university: str,
-    city: str,
-    account_type: str = "etudiant",
-) -> tuple[bool, str]:
-    email = (email or "").strip().lower()
-    full_name = (full_name or "").strip()
-    account_type = account_type if account_type in ("etudiant", "proprietaire") else "etudiant"
+    docs: dict[str, tuple[str, object]],
+    university: str | None = None,
+    city: str | None = None,
+    skip_verification: bool = False,
+) -> tuple[bool, list[str]]:
+    """Crée un compte « en attente » avec ses justificatifs.
 
-    if len(full_name) < 3:
-        return False, t("a.err_credentials")
+    `docs` : {emplacement: (type de document, fichier téléversé)} — voir documents.SLOTS.
+    `skip_verification` : justificatifs facultatifs et compte validé immédiatement.
+    Retourne (succès, messages) : le message de bienvenue, ou la liste des erreurs.
+    """
+    if account_type not in ACCOUNT_TYPES:
+        return False, [t("a.err_type")]
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
+    email = (email or "").strip().lower()
+    phone = normalize_phone(phone)
+
+    errors = []
+    if len(first_name) < 2:
+        errors.append(t("a.err_first"))
+    if len(last_name) < 2:
+        errors.append(t("a.err_last"))
     if not _valid_email(email):
-        return False, t("a.err_credentials")
-    if len(password) < 6:
-        return False, t("a.err_short")
-    if password != password2:
-        return False, t("a.err_match")
-    # N'importe quel e-mail valide est accepté (étudiants ou propriétaires/agents).
-    if account_type not in ("etudiant", "proprietaire"):
-        account_type = "etudiant"
+        errors.append(t("a.err_email"))
+    if not valid_phone(phone):
+        errors.append(t("a.err_phone"))
+    if len(password or "") < 6:
+        errors.append(t("a.err_short"))
+    elif password != password2:
+        errors.append(t("a.err_match"))
+
+    slots = D.SLOTS[account_type]
+    to_store = []
+    for slot, kinds in slots.items():
+        kind, uploaded = docs.get(slot, (None, None))
+        if skip_verification and uploaded is None:
+            continue          # vérification passée : document facultatif
+        if kind not in kinds or uploaded is None:
+            errors.append(t("d.err_slot", slot=t(f"d.slot.{slot}")))
+            continue
+        to_store.append((slot, kind, uploaded))
+        try:
+            D.check(uploaded)
+        except D.DocumentError as e:
+            errors.append(t(e.key, name=e.name))
 
     conn = db.get_conn()
     if conn.execute("SELECT 1 FROM users WHERE lower(email) = ?", (email,)).fetchone():
-        return False, t("a.err_exists")
+        errors.append(t("a.err_exists"))
+    if errors:
+        return False, errors
 
-    cur = conn.execute(
-        """INSERT INTO users (full_name, email, password_hash, phone, university, city,
-                              account_type, is_verified, created_at)
-           VALUES (?,?,?,?,?,?,?,0,?)""",
-        (full_name, email, db.hash_password(password), (phone or "").strip(),
-         university if account_type == "etudiant" else None, city, account_type, db.now()),
-    )
-    conn.commit()
-    st.session_state["user_id"] = cur.lastrowid
-    return True, t("a.welcome", name=full_name)
+    full_name = f"{first_name} {last_name}"
+    status, verified = ("valide", 1) if skip_verification else ("en_attente", 0)
+    written = []
+    try:
+        cur = conn.execute(
+            """INSERT INTO users (full_name, first_name, last_name, email, password_hash, phone,
+                                  university, city, account_type, status, is_verified, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (full_name, first_name, last_name, email, db.hash_password(password), phone,
+             university if account_type == "etudiant" else None, city, account_type,
+             status, verified, db.now()),
+        )
+        user_id = cur.lastrowid
+        for slot, kind, uploaded in to_store:
+            written.append(D.store(conn, user_id, slot, kind, uploaded))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        for name in written:
+            D._unlink(name)
+        raise
+
+    st.session_state["user_id"] = user_id
+    return True, [t("a.welcome", name=full_name)]
 
 
 def logout() -> None:
@@ -126,6 +194,7 @@ def logout() -> None:
 
 
 def delete_account(user_id: int) -> None:
+    D.delete_all(user_id)
     conn = db.get_conn()
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.commit()
@@ -133,47 +202,36 @@ def delete_account(user_id: int) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Vérification du statut étudiant
+# Validation des comptes (administrateurs)
 # --------------------------------------------------------------------------- #
-def request_verification_code(user_id: int) -> str | None:
-    """Génère et stocke un code à 6 chiffres. Retourne le code (mode démo)."""
-    user = current_user()
-    if not user or user.get("id") != user_id:
-        conn = db.get_conn()
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-        user = dict(row) if row else None
-    if not user:
-        return None
-    if user.get("account_type") == "proprietaire":
-        return None
-    if user.get("is_verified"):
-        return None
-    code = f"{random.randint(0, 999999):06d}"
-    until = (datetime.now() + timedelta(minutes=CODE_TTL_MINUTES)).isoformat(timespec="seconds")
-    conn = db.get_conn()
-    conn.execute(
-        "UPDATE users SET verify_code = ?, verify_until = ? WHERE id = ?", (code, until, user_id)
-    )
-    conn.commit()
-    return code
+def list_accounts(status: str | None = None) -> list[dict]:
+    sql = "SELECT * FROM users"
+    params: tuple = ()
+    if status:
+        sql += " WHERE status = ?"
+        params = (status,)
+    rows = db.get_conn().execute(sql + " ORDER BY created_at ASC", params).fetchall()
+    return [dict(r) for r in rows]
 
 
-    # Si l'e-mail est modifié, s'assurer que la vérification est cohérente
+def review(admin: dict | None, user_id: int, approve: bool, reason: str = "") -> None:
+    """Valide ou refuse un compte. Le motif est obligatoire en cas de refus."""
+    if not is_admin(admin):
+        raise PermissionError("admin only")
+    reason = (reason or "").strip()
+    if not approve and not reason:
+        raise ValueError("reason required")
     conn = db.get_conn()
-    row = conn.execute("SELECT account_type, is_verified, email FROM users WHERE id = ?", (user_id,)).fetchone()
-    if not row:
-        return False
-    if row["account_type"] == "proprietaire" or row["is_verified"]:
-        return False
-    if not user or not user.get("verify_code"):
-        return False
-    if (code or "").strip() != user["verify_code"]:
-        return False
-    if datetime.fromisoformat(user["verify_until"]) < datetime.now():
-        return False
-    conn.execute(
-        "UPDATE users SET is_verified = 1, verify_code = NULL, verify_until = NULL WHERE id = ?",
-        (user_id,),
-    )
+    if approve:
+        conn.execute(
+            """UPDATE users SET status = 'valide', is_verified = 1, rejection_reason = NULL,
+                                reviewed_at = ?, reviewed_by = ? WHERE id = ?""",
+            (db.now(), admin["id"], user_id),
+        )
+    else:
+        conn.execute(
+            """UPDATE users SET status = 'refuse', is_verified = 0, rejection_reason = ?,
+                                reviewed_at = ?, reviewed_by = ? WHERE id = ?""",
+            (reason, db.now(), admin["id"], user_id),
+        )
     conn.commit()
-    return True

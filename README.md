@@ -38,11 +38,14 @@ EDUDAR_DEMO=1 streamlit run app.py      # Windows : $env:EDUDAR_DEMO="1"
 
 | E-mail | Mot de passe | Rôle |
 |---|---|---|
-| `salma.benali@um5.ac.ma` | `etudiant2026` | étudiante vérifiée, 1 annonce |
-| `youssef.amrani@ufc.ac.ma` | `etudiant2026` | propriétaire vérifié, annonces |
-| `khadija.mernissi@gmail.com` | `etudiant2026` | étudiante **non vérifiée** (exemple) |
-| `fatimazahra.elidrissi@gmail.com` | `etudiant2026` | **propriétaire** (pas étudiante) |
-| `contact@nour-immobilier.ma` | `etudiant2026` | **agent immobilier** (pas étudiant) |
+| `salma.benali@um5.ac.ma` | `etudiant2026` | étudiante validée, 1 annonce |
+| `youssef.amrani@ufc.ac.ma` | `etudiant2026` | étudiant validé, annonces |
+| `khadija.mernissi@gmail.com` | `etudiant2026` | étudiante **en attente** de validation |
+| `fatimazahra.elidrissi@gmail.com` | `etudiant2026` | **propriétaire en attente** (ne peut pas publier) |
+| `contact@nour-immobilier.ma` | `etudiant2026` | **agence en attente** (ne peut pas publier) |
+| `admin@edudar.ma` | `etudiant2026` | **administrateur** (page « Administration ») |
+
+Les comptes de démo n'ont pas de justificatifs : l'admin voit leur dossier « incomplet ».
 
 Pour repartir de zéro : supprimez le dossier `data/` puis relancez l'application.
 
@@ -51,28 +54,64 @@ Pour repartir de zéro : supprimez le dossier `data/` puis relancez l'applicatio
 ## ✨ Fonctionnalités
 
 ### 1. Annonces de logement et de colocation
-- Deux types d'offres : **je propose** un logement / **je cherche** un colocataire
-- Filtres : ville, type (studio, chambre, appartement, colocation…), budget max,
-  préférence filles/garçons, meublé, charges comprises, mots-clés
-- Tri par date, prix ou popularité
-- **Photos** : jusqu'à 4 photos par annonce (JPG, PNG, WebP), miniature automatique,
-  galerie dans la fiche détail
+- **Logement à louer** : réservé aux **propriétaires validés**. Titre, type (chambre, studio,
+  appartement, colocation), ville, quartier, adresse, établissement proche (facultatif),
+  loyer, caution, charges, surface, nombre de chambres, meublé, équipements (Wi-Fi, eau
+  chaude, cuisine, machine à laver, climatisation), date de disponibilité, description,
+  **1 à 10 photos**.
+- **Je cherche un colocataire** : réservé aux **étudiants** (adresse, caution et photos
+  facultatives).
+- **Mes annonces** : modifier (photos comprises), marquer comme louée / remettre en ligne,
+  supprimer (avec confirmation). Une annonce retirée par la modération ne peut pas être
+  remise en ligne par son auteur.
+- Liste filtrable par ville, type et loyer maximum (+ recherche, meublé, charges, tri…)
+- **Fiche annonce** sur sa propre page, avec lien partageable (`?id=…`) : galerie de
+  photos, toutes les informations, contact et signalement. L'adresse exacte et le
+  téléphone ne sont visibles que par les membres connectés.
 - Score de **fiabilité** (0-100) calculé pour chaque annonce
 - **15 villes** et **50 universités / écoles** marocaines dans les menus : universités
   publiques (UM5, UFC, UCA, UIZ Agadir, UM6P…) et grandes écoles (ENCG Agadir, ENCG
   Casablanca, ENSIAS, EMI, ENSA, EST, FST, INPT, INSEA…)
 
-### 2. Deux types de comptes : étudiants, propriétaires et agents
-- **Étudiant(e)** : inscription avec n'importe quel e-mail valide (universitaire ou personnel).
-  Le champ « Université / école » permet de préciser son établissement.
-- **Propriétaire ou agent** : inscription avec n'importe quel e-mail valide — ils ne sont pas
-  forcément des étudiants, et le champ université ne leur est pas demandé. Badge
-  « Propriétaire / Agent » et score de fiabilité distinct.
-- Les deux peuvent publier, contacter et signaler.
+### 2. Inscription sur justificatifs et validation par un administrateur
+- Inscription en 2 étapes : choix du profil (**Étudiant** ou **Propriétaire**), puis
+  prénom, nom, e-mail personnel, téléphone et mot de passe (tous obligatoires).
+- **Étudiant** : carte d'étudiant **ou** attestation d'inscription de l'année en cours.
+- **Propriétaire** : CIN recto **et** verso, plus un document lié au logement au choix —
+  certificat de propriété (ANCFCC), facture d'eau / d'électricité récente, ou mandat de gestion.
+- Fichiers PDF, JPG ou PNG, 5 Mo max ; le type est contrôlé sur le contenu réel du fichier.
+- Chaque compte est **en attente** jusqu'à sa validation. Un propriétaire en attente peut se
+  connecter mais **pas publier** ; un étudiant en attente peut publier, sans badge vérifié.
+- Page **Administration** (admins uniquement) : consultation des documents, validation ou
+  refus avec motif. En cas de refus, l'utilisateur voit le motif sur son profil et peut
+  envoyer un nouveau document (le compte repasse en attente).
+- Documents **chiffrés** (Fernet) dans `data/private_docs/`, jamais servis par Streamlit,
+  lisibles uniquement via la page admin ; supprimés avec le compte.
+
+#### Configuration à prévoir
+
+Dans `.streamlit/secrets.toml` (ou en variables d'environnement `EDUDAR_ADMIN_EMAILS` /
+`EDUDAR_DOCS_KEY`) :
+
+```toml
+admin_emails = ["vous@exemple.com"]          # comptes ayant accès à la page Administration
+docs_key = "…"   # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Sans `docs_key`, une clé locale est générée dans `data/.docs_key` (à éviter en production).
+Conservez la clé : sans elle, les documents déjà envoyés deviennent illisibles.
 
 ### 3. Messagerie directe, sans intermédiaire
-- Conversation créée automatiquement autour d'une annonce
-- Compteur de messages non lus dans la barre latérale
+- Bouton **« Contacter le propriétaire »** (ou « Contacter l'auteur » pour une recherche de
+  colocataire) sur la fiche annonce ; seuls les **étudiants validés** peuvent démarrer une
+  conversation, les deux participants peuvent ensuite répondre
+- Une conversation = une annonce + son auteur + l'étudiant ; elle n'est créée qu'au premier
+  message envoyé
+- Page **« Mes conversations »** : titre de l'annonce, interlocuteur, dernier message,
+  pastille de non-lus ; fil chronologique avec date et heure, rafraîchi toutes les 10 s
+- Confidentialité vérifiée côté serveur : seuls les deux participants lisent et écrivent
+- Une annonce supprimée reste liée à ses conversations (mention « annonce supprimée ») ;
+  ses photos, son adresse et les favoris sont effacés
 - Aucune commission, aucun intermédiaire
 
 ### 4. Calculateur de budget
@@ -93,8 +132,8 @@ Pour repartir de zéro : supprimez le dossier `data/` puis relancez l'applicatio
   changer le thème natif de Streamlit
 
 ### 7. Photos des annonces
-- Jusqu'à **4 photos** par annonce (JPG, PNG, WebP, 5 Mo max chacune)
-- Type et taille vérifiés à l'envoi, miniature générée côté serveur (Pillow)
+- Jusqu'à **10 photos** par annonce (JPG, PNG, WebP, 5 Mo max chacune), 1 minimum pour un logement
+- Type (vérifié sur le contenu du fichier) et taille contrôlés, miniature générée côté serveur (Pillow)
 - Affichées en vignette sur les cartes et en galerie dans la fiche détail
 - Stockées dans `data/images/` (hors version controlée) et supprimées avec l'annonce
 
@@ -108,11 +147,14 @@ app/
 ├── requirements.txt
 ├── assets/style.css       # Habillage (couleurs, cartes, hero)
 ├── assets/dark.css        # Surcharge du thème sombre
+├── assets/logo*.svg       # Logo du menu (clair, sombre, icône)
 ├── core/
 │   ├── db.py              # Schéma SQLite + seed démo (EDUDAR_DEMO=1)
 │   ├── i18n.py            # Traductions FR / الدارجة
-│   ├── auth.py            # Inscription et connexion
-│   ├── listings.py        # Recherche, publication, favoris, score de fiabilité
+│   ├── auth.py            # Inscription, connexion, validation des comptes, admins
+│   ├── documents.py       # Justificatifs chiffrés (contrôle, stockage, lecture admin)
+│   ├── listings.py        # Recherche, droits, validation, modification, favoris, fiabilité
+│   ├── listing_form.py    # Formulaire d'annonce (publication et modification)
 │   ├── images.py          # Téléversement, miniatures et suppression des photos
 │   ├── messaging.py       # Conversations et messages
 │   ├── reports.py         # Signalements et modération automatique
@@ -120,19 +162,30 @@ app/
 │   └── ui.py              # Composants visuels partagés
 └── views/
     ├── home.py            # Accueil
-    ├── listings.py        # Recherche + fiche annonce (dialogue)
-    ├── publish.py         # Publication
-    ├── inbox.py           # Messagerie
+    ├── listings.py        # Liste filtrable des annonces
+    ├── listing_detail.py  # Fiche annonce (page cachée du menu, ?id=…)
+    ├── publish.py         # Publication (logement ou recherche de colocataire)
+    ├── my_listings.py     # Mes annonces : modifier, louée, supprimer
+    ├── inbox.py           # Mes conversations
     ├── budget.py          # Calculateur
-    ├── profile.py         # Profil, annonces et favoris
-    └── account.py         # Connexion / inscription
+    ├── profile.py         # Profil, statut du compte, justificatifs, annonces et favoris
+    ├── admin.py           # Validation des comptes (administrateurs)
+    ├── account.py         # Connexion
+    └── register.py        # Inscription en 2 étapes
 ```
+
+Le menu latéral (`app.py`) dépend du profil connecté — visiteur, étudiant ou propriétaire
+(+ rubrique Administration pour les admins). Toutes les pages restent déclarées mais celles
+qui ne concernent pas le profil sont masquées, et une adresse ouverte directement est
+redirigée avec un message (« Cette page est réservée aux étudiants », etc.).
 
 ## 🔐 Sécurité (état du prototype)
 
 - Mots de passe hachés avec **PBKDF2-HMAC-SHA256** (120 000 itérations + sel aléatoire)
-- Aucune vérification d'e-mail n'est imposée : n'importe quelle adresse valide peut s'inscrire
-- Les données vivent dans un fichier local, non chiffré — à remplacer par une vraie base
+- Aucune vérification d'e-mail n'est imposée : l'identité repose sur les justificatifs
+  contrôlés par un administrateur
+- Justificatifs chiffrés sur disque ; la base SQLite, elle, n'est pas chiffrée — à remplacer
+  par une vraie base
   (Supabase, PostgreSQL…) avant toute mise en production
 
 ## 🧭 Pistes pour la suite

@@ -17,11 +17,42 @@ import streamlit as st
 from .db import DATA_DIR
 
 IMG_DIR = DATA_DIR / "images"
-MAX_IMAGES = 4
+MAX_IMAGES = 10
 MAX_SIZE = 5 * 1024 * 1024
 THUMB_WIDTH = 900
+UPLOAD_TYPES = ["jpg", "jpeg", "png", "webp"]
 ALLOWED = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 _NAME = re.compile(r"^[a-f0-9]{16}\.(jpg|png|webp)$")
+
+
+def detect_mime(data: bytes) -> str | None:
+    """Type réel de la photo d'après sa signature (l'extension n'est pas fiable)."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _readable(data: bytes) -> bool:
+    """La photo s'ouvre-t-elle vraiment ? (une signature valide ne suffit pas)."""
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            img.load()
+        return True
+    except Exception:
+        return False
+
+
+def check(files) -> list[str]:
+    """Noms des fichiers refusés (type réel, taille ou image illisible)."""
+    return [f.name for f in files or []
+            if len(f.getvalue()) > MAX_SIZE or detect_mime(f.getvalue()) is None
+            or not _readable(f.getvalue())]
 
 
 def _thumb(uploaded) -> bytes:
@@ -45,13 +76,11 @@ def save(files) -> tuple[list[str], list[str]]:
     IMG_DIR.mkdir(parents=True, exist_ok=True)
 
     for f in (files or [])[:MAX_IMAGES]:
-        if not getattr(f, "type", None) or f.type not in ALLOWED:
+        mime = detect_mime(f.getvalue())
+        if mime is None or len(f.getvalue()) > MAX_SIZE or not _readable(f.getvalue()):
             errors.append(f.name)
             continue
-        if len(f.getvalue()) > MAX_SIZE:
-            errors.append(f.name)
-            continue
-        name = secrets.token_hex(8) + ALLOWED[f.type]
+        name = secrets.token_hex(8) + ALLOWED[mime]
         (IMG_DIR / name).write_bytes(f.getvalue())
         (IMG_DIR / ("thumb_" + name)).write_bytes(_thumb(f))
         names.append(name)
@@ -63,6 +92,15 @@ def path_of(name: str) -> Path | None:
         return None
     p = IMG_DIR / name
     return p if p.exists() else None
+
+
+def thumb_path(name: str) -> Path | None:
+    """Miniature si elle existe, sinon l'original."""
+    p = path_of(name)
+    if not p:
+        return None
+    thumb = IMG_DIR / ("thumb_" + p.name)
+    return thumb if thumb.exists() else p
 
 
 def delete(names) -> None:

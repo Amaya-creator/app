@@ -1,0 +1,15 @@
+Photos de l'équipe — page « À propos »
+
+Déposez ici une photo par membre, nommée exactement comme ci-dessous
+(minuscules, sans accent, tirets à la place des espaces) :
+
+  oumayma-bettar.jpg
+  salma-bourhouch.jpg
+  aicha-el-kadiri.jpg
+  naima-bigdad.jpg
+  aya-dahmane.jpg
+
+Formats acceptés : .jpg, .jpeg, .png ou .webp.
+La photo est recadrée automatiquement en carré puis affichée dans un cercle :
+centrez le visage. Tant qu'une photo manque, un cercle gris avec les initiales s'affiche.
+Rechargez la page après avoir ajouté ou remplacé une photo.

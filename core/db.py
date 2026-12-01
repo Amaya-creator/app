@@ -29,16 +29,23 @@ def _default_db_dir() -> Path:
 DATA_DIR = _default_db_dir()
 DB_PATH = DATA_DIR / "edudar.db"
 
-# Domaines académiques marocains acceptés pour la vérification du statut étudiant
-ACADEMIC_DOMAINS = (
-    "ac.ma",
-    "ensias.ac.ma",
-    "emi.ac.ma",
-    "encgk.ac.ma",
-    "aui.ma",
-    "uii.ac.ma",
-    "uca.ac.ma",
-)
+
+def setting(name: str) -> str | None:
+    """Valeur de configuration : variable d'environnement `EDUDAR_<NAME>`,
+    sinon clé `<name>` de `.streamlit/secrets.toml`."""
+    value = os.environ.get("EDUDAR_" + name.upper())
+    if value:
+        return value
+    try:
+        value = st.secrets.get(name)
+    except Exception:          # pas de fichier secrets.toml
+        return None
+    if isinstance(value, (list, tuple)):
+        return ",".join(str(v) for v in value)
+    return str(value) if value else None
+
+# Compte administrateur créé uniquement avec les données de démonstration (EDUDAR_DEMO=1)
+DEMO_ADMIN_EMAIL = "admin@edudar.ma"
 
 UNIVERSITIES = [
     # Universités publiques
@@ -67,6 +74,8 @@ UNIVERSITIES = [
     "ENSA Casablanca",
     "ENSA Mohammedia",
     "ENSA Agadir",
+    "FSJES Agadir",
+    "Faculté des Sciences Agadir",
     "ENSA Tanger",
     "ENSA Oujda",
     "ENSA Marrakech",
@@ -133,7 +142,7 @@ QUARTIERS = {
     "Fès": ["Ville Nouvelle", "Saïss", "Quartier Noria", "Mechouar", "Atlas"],
     "Marrakech": ["Guéliz", "Hivernage", "Médina", "Targa", "Massira"],
     "Tanger": ["Malabata", "Iberia", "Boukhalef", "Marchan", "Zone Zero"],
-    "Agadir": ["Dakhla", "Talborjt", "Founty", "Hay Mohammadi"],
+    "Agadir": ["Dakhla", "Talborjt", "Founty", "Hay Mohammadi", "Hay Salam", "Al Houda", "Tilila"],
     "Meknès": ["Hamria", "Arrouad", "Khaddouj", "Majdoub"],
     "Oujda": ["Ninghir", "Sidi Yahia", "Annakhil", "Andalous"],
     "Kénitra": ["Hay Essalam", "Maâmora", "Sidi Boulahia", "Centre"],
@@ -145,7 +154,10 @@ QUARTIERS = {
     "Benguerir": ["Centre", "Zone universitaire", "Al Massira"],
 }
 
-LISTING_TYPES = ["Studio", "Chambre", "Appartement", "Colocation", "Dortoir", "Riad / Villa partagée"]
+# Types proposés à la publication (les anciennes annonces peuvent porter d'autres types)
+LISTING_TYPES = ["Chambre", "Studio", "Appartement", "Colocation"]
+# Équipements cochables : clé stockée en base -> clé i18n "eq.<clé>"
+AMENITIES = ["wifi", "eau_chaude", "cuisine", "machine_laver", "climatisation"]
 GENDER_PREFS = ["Tous", "Filles", "Garçons"]
 
 
@@ -207,19 +219,39 @@ def _days_ago(days: int) -> str:
 # --------------------------------------------------------------------------- #
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name        TEXT    NOT NULL,                      -- « prénom nom », pour l'affichage
+    first_name       TEXT,
+    last_name        TEXT,
+    email            TEXT    NOT NULL UNIQUE,
+    password_hash    TEXT    NOT NULL,
+    phone            TEXT,
+    university       TEXT,
+    city             TEXT,
+    bio              TEXT,
+    account_type     TEXT    NOT NULL DEFAULT 'etudiant',   -- 'etudiant' | 'proprietaire'
+    status           TEXT    NOT NULL DEFAULT 'en_attente', -- 'en_attente' | 'valide' | 'refuse'
+    is_verified      INTEGER NOT NULL DEFAULT 0,            -- 1 si et seulement si status = 'valide'
+    rejection_reason TEXT,
+    reviewed_at      TEXT,
+    reviewed_by      INTEGER,
+    theme            TEXT,                                  -- 'dark' | 'light' | NULL (pas encore choisi)
+    is_sample        INTEGER NOT NULL DEFAULT 0,            -- 1 = compte d'exemple (core/sample_data.py)
+    premium_plan     TEXT,                                  -- 'etudiant' | 'proprietaire' | NULL (gratuit)
+    premium_since    TEXT,                                  -- abonnement SIMULÉ (aucun vrai paiement)
+    created_at       TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_documents (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    full_name     TEXT    NOT NULL,
-    email         TEXT    NOT NULL UNIQUE,
-    password_hash TEXT    NOT NULL,
-    phone         TEXT,
-    university    TEXT,
-    city          TEXT,
-    bio           TEXT,
-    account_type  TEXT    NOT NULL DEFAULT 'etudiant',   -- 'etudiant' | 'proprietaire'
-    is_verified   INTEGER NOT NULL DEFAULT 0,
-    verify_code   TEXT,
-    verify_until  TEXT,
-    created_at    TEXT    NOT NULL
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    slot          TEXT    NOT NULL,   -- emplacement exigé (ex. 'cin_recto', 'justif_logement')
+    kind          TEXT    NOT NULL,   -- type précis (ex. 'facture', 'carte_etudiant')
+    stored_name   TEXT    NOT NULL,   -- fichier chiffré dans data/private_docs/
+    original_name TEXT,
+    mime          TEXT    NOT NULL,
+    size          INTEGER NOT NULL,
+    uploaded_at   TEXT    NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS listings (
@@ -230,8 +262,11 @@ CREATE TABLE IF NOT EXISTS listings (
     offer          TEXT    NOT NULL DEFAULT 'propose',   -- 'propose' | 'cherche'
     city           TEXT    NOT NULL,
     quartier       TEXT,
+    address        TEXT,                                 -- visible des membres connectés seulement
     university     TEXT,
     price_mad      INTEGER NOT NULL,
+    deposit_mad    INTEGER,                              -- caution
+    amenities      TEXT    NOT NULL DEFAULT '[]',        -- JSON : clés de AMENITIES
     charges_incl   INTEGER NOT NULL DEFAULT 1,
     surface        INTEGER,
     rooms          INTEGER,
@@ -242,8 +277,10 @@ CREATE TABLE IF NOT EXISTS listings (
     image_url      TEXT,
     images         TEXT    NOT NULL DEFAULT '[]',          -- JSON : noms de fichiers photo
     contact_phone  TEXT,
-    status         TEXT    NOT NULL DEFAULT 'active',    -- 'active' | 'loue' | 'retire'
+    status         TEXT    NOT NULL DEFAULT 'active',    -- 'active' | 'loue' | 'retire' | 'supprime'
     views          INTEGER NOT NULL DEFAULT 0,
+    is_sample      INTEGER NOT NULL DEFAULT 0,           -- 1 = annonce d'exemple (core/sample_data.py)
+    featured       INTEGER NOT NULL DEFAULT 0,           -- « mise en avant » (propriétaire Premium)
     created_at     TEXT    NOT NULL
 );
 
@@ -280,6 +317,34 @@ CREATE TABLE IF NOT EXISTS favorites (
     listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
     created_at TEXT    NOT NULL,
     PRIMARY KEY (user_id, listing_id)
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id      INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+    author_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    r_cleanliness   INTEGER NOT NULL CHECK (r_cleanliness BETWEEN 1 AND 5),
+    r_value         INTEGER NOT NULL CHECK (r_value       BETWEEN 1 AND 5),
+    r_proximity     INTEGER NOT NULL CHECK (r_proximity   BETWEEN 1 AND 5),
+    r_owner         INTEGER NOT NULL CHECK (r_owner       BETWEEN 1 AND 5),
+    comment         TEXT,                                  -- 500 caractères maximum
+    status          TEXT    NOT NULL DEFAULT 'visible',    -- 'visible' | 'masque' (modération)
+    owner_reply     TEXT,                                  -- une seule réponse, non modifiable
+    owner_reply_at  TEXT,
+    is_sample       INTEGER NOT NULL DEFAULT 0,            -- 1 = avis de démonstration
+    created_at      TEXT    NOT NULL,
+    updated_at      TEXT,
+    UNIQUE (listing_id, author_id)                         -- un seul avis par étudiant et par annonce
+);
+
+CREATE TABLE IF NOT EXISTS review_reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    review_id   INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason      TEXT    NOT NULL,                          -- clé i18n du motif
+    status      TEXT    NOT NULL DEFAULT 'ouvert',         -- 'ouvert' | 'traite'
+    created_at  TEXT    NOT NULL,
+    UNIQUE (review_id, reporter_id)
 );
 """
 
@@ -455,12 +520,14 @@ def init_db(force_reseed: bool = False) -> None:
         # force_reseed : on repart d'une base propre avant de réinsérer la démo
         for table in ("messages", "conversations", "favorites", "reports", "listings"):
             conn.execute(f"DELETE FROM {table}")
+        conn.execute("DELETE FROM user_documents")
         conn.execute("DELETE FROM users")
         # Les ids doivent repartir de 1 : les données de démo s'y réfèrent
         try:
             conn.execute(
                 "DELETE FROM sqlite_sequence WHERE name IN "
-                "('users','listings','reports','conversations','messages','favorites')"
+                "('users','listings','reports','conversations','messages','favorites',"
+                "'user_documents')"
             )
         except sqlite3.Error:
             pass
@@ -477,22 +544,60 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "ALTER TABLE users ADD COLUMN account_type TEXT NOT NULL DEFAULT 'etudiant'"
         )
         conn.commit()
+    for col, ddl in (
+        ("first_name", "TEXT"),
+        ("last_name", "TEXT"),
+        ("rejection_reason", "TEXT"),
+        ("reviewed_at", "TEXT"),
+        ("reviewed_by", "INTEGER"),
+        ("theme", "TEXT"),
+        ("is_sample", "INTEGER NOT NULL DEFAULT 0"),
+        ("premium_plan", "TEXT"),
+        ("premium_since", "TEXT"),
+    ):
+        if col not in users_cols:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+    if "status" not in users_cols:
+        # Comptes antérieurs : déjà vérifiés -> validés, les autres -> en attente
+        conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'en_attente'")
+        conn.execute("UPDATE users SET status = 'valide' WHERE is_verified = 1")
+    conn.commit()
 
     listings_cols = {row["name"] for row in conn.execute("PRAGMA table_info(listings)")}
     if "images" not in listings_cols:
         conn.execute("ALTER TABLE listings ADD COLUMN images TEXT NOT NULL DEFAULT '[]'")
         conn.commit()
+    for col, ddl in (
+        ("address", "TEXT"),
+        ("deposit_mad", "INTEGER"),
+        ("amenities", "TEXT NOT NULL DEFAULT '[]'"),
+        ("is_sample", "INTEGER NOT NULL DEFAULT 0"),
+        ("featured", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if col not in listings_cols:
+            conn.execute(f"ALTER TABLE listings ADD COLUMN {col} {ddl}")
+    conn.commit()
 
 
 def _seed(conn: sqlite3.Connection) -> None:
     for name, email, city, uni, phone, bio, verified, account_type in SEED_USERS:
+        first, _, last = name.partition(" ")
         conn.execute(
-            """INSERT INTO users (full_name, email, password_hash, phone, university,
-                                  city, bio, account_type, is_verified, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (name, email, hash_password("etudiant2026"), phone, uni, city, bio,
-             account_type, verified, _days_ago(40)),
+            """INSERT INTO users (full_name, first_name, last_name, email, password_hash, phone,
+                                  university, city, bio, account_type, status, is_verified,
+                                  created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (name, first, last, email, hash_password("etudiant2026"), phone, uni, city, bio,
+             account_type, "valide" if verified else "en_attente", verified, _days_ago(40)),
         )
+    # Administrateur de démonstration (ajouté après les autres : les ids de démo restent stables)
+    conn.execute(
+        """INSERT INTO users (full_name, first_name, last_name, email, password_hash, phone,
+                              city, account_type, status, is_verified, created_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        ("Admin Edu-Dar", "Admin", "Edu-Dar", DEMO_ADMIN_EMAIL, hash_password("etudiant2026"),
+         "0600-000000", "Rabat", "etudiant", "valide", 1, _days_ago(40)),
+    )
 
     for row in SEED_LISTINGS:
         (title, ltype, offer, city, quartier, uni, price, charges, surface, rooms,
