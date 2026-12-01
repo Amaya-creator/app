@@ -1,4 +1,4 @@
-# 🏠 kari be — إيدو-دار
+# 🏠 karibe
 
 Prototype d'application de logement étudiant au Maroc : les étudiants trouvent un logement
 ou une colocation **directement auprès des propriétaires et des agents**, sans intermédiaire
