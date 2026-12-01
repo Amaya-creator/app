@@ -92,11 +92,20 @@ if status != "valide":
 ui.section(f"⭐ {t('pm.section')}", hint=t("pm.banner"))
 current_plan = premium.plan_of(user)
 if current_plan:
-    ui.alert(t("pm.profile_active", since=(user.get("premium_since") or "")[:10]), kind="ok")
-    if st.button(f"✖ {t('pm.cancel')}", key="pm_cancel"):
-        premium.cancel(user)
-        ui.flash(t("pm.cancelled"))
-        st.rerun()
+    ui.alert(t("pm.profile_active", plan=t("pm.plan." + current_plan),
+               since=(user.get("premium_since") or "")[:10]), kind="ok")
+    other = next(p for p in premium.TIERS if p != current_plan)
+    c1, c2, _ = st.columns([1.3, 1, 1.2])
+    with c1:       # changer d'offre : ouvre le paiement simulé de l'autre offre
+        if st.button(t("pm.switch_to", plan=t("pm.plan." + other)), key="pm_switch", type="primary",
+                     use_container_width=True):
+            st.session_state["pm_checkout"] = other
+            ui.goto("views/premium.py")
+    with c2:
+        if st.button(f"✖ {t('pm.cancel')}", key="pm_cancel", use_container_width=True):
+            premium.cancel(user)
+            ui.flash(t("pm.cancelled"))
+            st.rerun()
 else:
     st.caption(t("pm.profile_free"))
     if st.button(f"⭐ {t('pm.go')}", key="pm_profile_go", type="primary"):

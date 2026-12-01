@@ -48,12 +48,13 @@ if is_owner and l["status"] != "active":
 # En-tête
 # --------------------------------------------------------------------------- #
 offer = t("l.offer_propose") if l["offer"] == "propose" else t("l.offer_cherche")
+mine_badge = f'<span class="k-pill owner">{t("l.mine")}</span> ' if is_owner else ""
 charges = (f'<span class="k-pill charges">💡 {t("l.charges_incl")}</span>' if l["charges_incl"]
            else f'<span class="k-pill warn">⚡ {t("l.charges_extra")}</span>')
 ui.render(
     f"""
     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <span class="k-pill type">{L.TYPE_ICONS.get(l['listing_type'], '🏠')} {html.escape(l['listing_type'])}</span>
+        {mine_badge}<span class="k-pill type">{L.TYPE_ICONS.get(l['listing_type'], '🏠')} {html.escape(l['listing_type'])}</span>
         <span class="k-pill offer">{html.escape(offer)}</span>
         <span class="k-pill furn">🛋 {t('l.furnished') if l['furnished'] else t('l.unfurnished')}</span>
         {charges}
@@ -298,7 +299,11 @@ existing = M.find_conversation(l["id"], user["id"])
 contact_label = t("l.contact_owner" if l["offer"] == "propose" else "l.contact_author")
 c1, c2 = st.columns([1.6, 1])
 with c1:
-    if existing:
+    if user["account_type"] == "proprietaire":
+        # Règle inchangée : seuls les étudiants validés lancent une conversation ->
+        # le bouton « Contacter » est masqué pour les propriétaires
+        st.caption(t(M.start_error(user, l) or "m.err_owner"))
+    elif existing:
         if st.button(f"💬 {t('l.see_conversation')}", type="primary", use_container_width=True):
             st.session_state["active_conv"] = existing
             ui.goto("views/inbox.py")

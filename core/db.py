@@ -118,40 +118,11 @@ U_EMI = UNIVERSITIES[12]
 U_ENCG_K = UNIVERSITIES[13]
 U_ENCG_AG = UNIVERSITIES[14]
 
-CITIES = [
-    "Casablanca",
-    "Rabat",
-    "Fès",
-    "Marrakech",
-    "Tanger",
-    "Agadir",
-    "Meknès",
-    "Oujda",
-    "Kénitra",
-    "El Jadida",
-    "Mohammedia",
-    "Settat",
-    "Béni Mellal",
-    "Ifrane",
-    "Benguerir",
-]
+# Le service ne couvre qu'Agadir pour l'instant (les annonces existantes d'autres villes restent en base).
+CITIES = ["Agadir"]
 
 QUARTIERS = {
-    "Casablanca": ["Maârif", "Ain Diab", "Gauthier", "Oasis", "Hay Hassani", "Sidi Bernoussi", "Derb Ghallef", "Californie"],
-    "Rabat": ["Agdal", "Hay Riad", "Hassan", "Souissi", "Hay Salam", "L'Océan"],
-    "Fès": ["Ville Nouvelle", "Saïss", "Quartier Noria", "Mechouar", "Atlas"],
-    "Marrakech": ["Guéliz", "Hivernage", "Médina", "Targa", "Massira"],
-    "Tanger": ["Malabata", "Iberia", "Boukhalef", "Marchan", "Zone Zero"],
     "Agadir": ["Dakhla", "Talborjt", "Founty", "Hay Mohammadi", "Hay Salam", "Al Houda", "Tilila"],
-    "Meknès": ["Hamria", "Arrouad", "Khaddouj", "Majdoub"],
-    "Oujda": ["Ninghir", "Sidi Yahia", "Annakhil", "Andalous"],
-    "Kénitra": ["Hay Essalam", "Maâmora", "Sidi Boulahia", "Centre"],
-    "El Jadida": ["Centre", "Sidi Bouzid", "Quartier Er-Rahma", "Littoral"],
-    "Mohammedia": ["Centre", "Al Alia", "Kasbah", "Parc"],
-    "Settat": ["Centre", "Al Massira", "Sidi El Aidi", "Boulevard Mohammed V"],
-    "Béni Mellal": ["Centre", "Al Massira", "Hay Hassani", "Aïn Asserdoun"],
-    "Ifrane": ["Centre", "Michlifen", "Route d'Azrou"],
-    "Benguerir": ["Centre", "Zone universitaire", "Al Massira"],
 }
 
 # Types proposés à la publication (les anciennes annonces peuvent porter d'autres types)
@@ -237,7 +208,7 @@ CREATE TABLE IF NOT EXISTS users (
     reviewed_by      INTEGER,
     theme            TEXT,                                  -- 'dark' | 'light' | NULL (pas encore choisi)
     is_sample        INTEGER NOT NULL DEFAULT 0,            -- 1 = compte d'exemple (core/sample_data.py)
-    premium_plan     TEXT,                                  -- 'etudiant' | 'proprietaire' | NULL (gratuit)
+    premium_plan     TEXT,                                  -- 'essentiel' | 'plus' | NULL (gratuit)
     premium_since    TEXT,                                  -- abonnement SIMULÉ (aucun vrai paiement)
     created_at       TEXT    NOT NULL
 );
@@ -280,7 +251,7 @@ CREATE TABLE IF NOT EXISTS listings (
     status         TEXT    NOT NULL DEFAULT 'active',    -- 'active' | 'loue' | 'retire' | 'supprime'
     views          INTEGER NOT NULL DEFAULT 0,
     is_sample      INTEGER NOT NULL DEFAULT 0,           -- 1 = annonce d'exemple (core/sample_data.py)
-    featured       INTEGER NOT NULL DEFAULT 0,           -- « mise en avant » (propriétaire Premium)
+    featured       INTEGER NOT NULL DEFAULT 0,           -- « mise en avant » (offre Premium Plus)
     created_at     TEXT    NOT NULL
 );
 
@@ -557,6 +528,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     ):
         if col not in users_cols:
             conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+    # Anciennes offres (une seule par profil) -> Essentiel / Plus
+    conn.execute("UPDATE users SET premium_plan = 'essentiel' WHERE premium_plan = 'etudiant'")
+    conn.execute("UPDATE users SET premium_plan = 'plus' WHERE premium_plan = 'proprietaire'")
     if "status" not in users_cols:
         # Comptes antérieurs : déjà vérifiés -> validés, les autres -> en attente
         conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'en_attente'")

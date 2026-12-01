@@ -81,6 +81,12 @@ with right:
         st.progress(min(1.0, res["ratio"] / 0.5))
         st.caption(f"{t('b.ratio')} : **{pct:.0f} %** (seuil conseillé : 33 %)")
 
+        # Budget logement = loyer maximum conseillé (arrondi aux 50 DH inférieurs) -> filtre de la page Annonces
+        st.write("")
+        if st.button(f"🔍 {t('b.see_listings')}", type="primary", use_container_width=True, key="bd_see"):
+            st.session_state["_budget_rent_max"] = int(res["loyer_max"] // 50 * 50)
+            ui.goto("views/listings.py")
+
 st.write("")
 ui.section(t("b.tip"))
 t1, t2, t3 = st.columns(3)

@@ -22,8 +22,8 @@ import streamlit as st
 from . import auth, premium, ui
 from .i18n import t
 
-# Pages sans publicité : inscription, connexion, paiement Premium (clés de PAGES dans app.py)
-NO_AD_PAGES = {"register", "login", "premium"}
+# Pages sans publicité : inscription, connexion, paiement Premium, À propos (clés de PAGES dans app.py)
+NO_AD_PAGES = {"register", "login", "premium", "about"}
 
 # Marques entièrement inventées : déménagement, internet, ameublement, restauration.
 ADS = [

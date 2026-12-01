@@ -357,6 +357,8 @@ def listing_card(l: dict) -> str:
     status_badge = ""
     if l.get("status") == "loue":
         status_badge = f'<span class="k-pill warn">{t("l.status_loue")}</span>'
+    if st.session_state.get("user_id") and st.session_state.get("user_id") == l.get("owner_id"):
+        status_badge = f'<span class="k-pill owner">{t("l.mine")}</span>' + status_badge
     if l.get("is_featured"):
         status_badge = f'<span class="k-pill featured">⭐ {t("pm.featured_badge")}</span>' + status_badge
 

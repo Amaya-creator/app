@@ -70,7 +70,7 @@ def _base_query() -> str:
         SELECT l.*, u.full_name AS owner_name, u.is_verified AS owner_verified,
                u.account_type AS owner_type, u.university AS owner_university,
                rs.review_count AS review_count, rs.review_avg AS review_avg,
-               (l.featured = 1 AND u.premium_plan = 'proprietaire') AS is_featured
+               (l.featured = 1 AND u.premium_plan = 'plus') AS is_featured
         FROM listings l
         JOIN users u ON u.id = l.owner_id
         LEFT JOIN (
@@ -93,6 +93,7 @@ def _decode(row) -> dict:
 
 def list_listings(
     city: str | None = None,
+    quartier: str | None = None,
     listing_type: str | None = None,
     offer: str | None = None,
     max_price: int | None = None,
@@ -110,13 +111,16 @@ def list_listings(
     if city:
         sql.append("AND l.city = ?")
         params.append(city)
+    if quartier:
+        sql.append("AND l.quartier = ?")
+        params.append(quartier)
     if listing_type:
         sql.append("AND l.listing_type = ?")
         params.append(listing_type)
     if offer:
         sql.append("AND l.offer = ?")
         params.append(offer)
-    if max_price:
+    if max_price is not None:
         sql.append("AND l.price_mad <= ?")
         params.append(max_price)
     if gender and gender != "Tous":
@@ -206,7 +210,7 @@ def _set_featured(listing_id: int, owner: dict | None, data: dict) -> None:
 # Validation
 # --------------------------------------------------------------------------- #
 def validate(data: dict, offer: str, n_photos: int, bad_files: list[str],
-             current_type: str | None = None) -> list[str]:
+             current_type: str | None = None, current_city: str | None = None) -> list[str]:
     """Messages d'erreur (traduits). Une annonce de logement exige plus de champs et
     au moins une photo ; une recherche de colocataire peut s'en passer."""
     errors = []
@@ -214,7 +218,7 @@ def validate(data: dict, offer: str, n_photos: int, bad_files: list[str],
         errors.append(t("p.err_title"))
     if data.get("listing_type") not in db.LISTING_TYPES + ([current_type] if current_type else []):
         errors.append(t("p.err_type"))
-    if data.get("city") not in db.CITIES:
+    if data.get("city") not in db.CITIES + ([current_city] if current_city else []):
         errors.append(t("p.err_city"))
     if not (data.get("quartier") or "").strip():
         errors.append(t("p.err_quartier"))
@@ -302,7 +306,7 @@ def update_listing(listing_id: int, owner_id: int, data: dict, keep_images: list
     # Les anciennes annonces sans photo téléversée gardent leur photo externe (image_url)
     n_photos = len(keep) + len(files) + (1 if current.get("image_url") else 0)
     errors = validate(data, current["offer"], n_photos, images.check(files),
-                      current_type=current["listing_type"])
+                      current_type=current["listing_type"], current_city=current["city"])
     if errors:
         return errors
 

@@ -42,8 +42,9 @@ def render(offer: str, existing: dict | None = None, contact_phone: str = "",
     st.markdown(f"**{t('p.b2')}**")
     r1 = st.columns([1, 1, 1.6])
     with r1[0]:
-        city = st.selectbox(t("l.city") + req, CITIES, key=k + "city",
-                            index=_index(CITIES, e.get("city")))
+        cities = CITIES + ([e["city"]] if e.get("city") and e["city"] not in CITIES else [])
+        city = st.selectbox(t("l.city") + req, cities, key=k + "city",
+                            index=_index(cities, e.get("city")))
     with r1[1]:
         quartiers = QUARTIERS.get(city, ["Centre"])
         if e.get("quartier") and e.get("city") == city and e["quartier"] not in quartiers:
@@ -102,13 +103,12 @@ def render(offer: str, existing: dict | None = None, contact_phone: str = "",
     amenities = [a for a, col in zip(AMENITIES, cols)
                  if col.checkbox(t(f"eq.{a}"), value=a in have, key=k + f"eq_{a}")]
 
-    featured = False
-    if housing:
-        featured = st.checkbox(f"⭐ {t('pm.feature')}", value=bool(e.get("featured")),
-                               key=k + "featured", disabled=not premium_owner,
-                               help=t("pm.feature_help"))
-        if not premium_owner:
-            st.caption(f"🔒 {t('pm.feature_locked')}")
+    # Offre Plus : logements (propriétaires) ou recherches de colocataire (étudiants)
+    featured = st.checkbox(f"⭐ {t('pm.feature')}", value=bool(e.get("featured")),
+                           key=k + "featured", disabled=not premium_owner,
+                           help=t("pm.feature_help"))
+    if not premium_owner:
+        st.caption(f"🔒 {t('pm.feature_locked')}")
 
     st.write("")
     st.markdown(f"**{t('p.b3')}**")

@@ -93,7 +93,7 @@ if role == "etudiant":
     }
 elif role == "proprietaire":
     menu = {
-        "": ["home"],
+        "": ["home", "listings"],
         t("nav.sec.housing"): ["publish", "my_listings"],
         t("nav.sec.exchanges"): ["inbox"],
         t("nav.sec.account"): ["premium", "profile", "logout"],
@@ -108,7 +108,7 @@ LOGGED = {"etudiant", "proprietaire"}
 ACCESS = {
     "home": {"visiteur"} | LOGGED,
     "detail": {"visiteur"} | LOGGED,
-    "listings": {"visiteur", "etudiant"},
+    "listings": {"visiteur"} | LOGGED,
     "budget": {"etudiant"},
     "publish": LOGGED,
     "my_listings": LOGGED,

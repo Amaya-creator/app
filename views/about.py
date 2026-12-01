@@ -65,7 +65,6 @@ def team_cards() -> str:
 
 
 st.title(f"ℹ️ {t('ab.title')}")
-ads.show("banner", 0)
 
 ui.section(t("ab.who_t"))
 st.markdown(t("ab.who"))

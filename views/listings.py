@@ -7,7 +7,7 @@ import streamlit as st
 from core import ads, auth
 from core import listings as L
 from core import ui
-from core.db import CITIES, GENDER_PREFS, LISTING_TYPES
+from core.db import GENDER_PREFS, LISTING_TYPES, QUARTIERS
 from core.i18n import t
 
 st.title(f"🔍 {t('l.title')}")
@@ -21,20 +21,29 @@ if st.session_state.get("open_listing"):
     ui.open_listing(int(st.session_state.pop("open_listing")))
 
 # --------------------------------------------------------------------------- #
-# Filtres : ville, type, loyer max ; le reste dans « Plus de filtres »
+# Filtres : quartier (le service ne couvre qu'Agadir), type, loyer max ; le reste dans « Plus de filtres »
 # --------------------------------------------------------------------------- #
 PRICE_CAP = 8000
+st.session_state.setdefault("f_price", PRICE_CAP)   # valeur initiale (le budget peut aussi la fixer)
+
+# Arrivée depuis le calculateur de budget : « Loyer maximum » prérempli, autres filtres remis à zéro
+if "_budget_rent_max" in st.session_state:
+    st.session_state.update({
+        "f_price": min(PRICE_CAP, int(st.session_state.pop("_budget_rent_max"))),
+        "f_quartier": "", "f_type": "", "f_q": "", "f_offer": "", "f_sort": "new",
+        "f_gender": "Tous", "f_furn": False, "f_charges": False,
+    })
 st.write("")
 with st.container(border=True):
     r1 = st.columns([1, 1, 1.6])
     with r1[0]:
-        city = st.selectbox(t("l.city"), [""] + CITIES, key="f_city",
-                            format_func=lambda v: t("l.all_cities") if v == "" else v)
+        quartier = st.selectbox(t("p.quartier"), [""] + QUARTIERS["Agadir"], key="f_quartier",
+                                format_func=lambda v: t("l.all_quartiers") if v == "" else v)
     with r1[1]:
         ltype = st.selectbox(t("l.type"), [""] + LISTING_TYPES, key="f_type",
                              format_func=lambda v: t("l.all_types") if v == "" else v)
     with r1[2]:
-        max_price = st.slider(t("l.max_price"), 500, PRICE_CAP, PRICE_CAP, step=100,
+        max_price = st.slider(t("l.max_price"), 0, PRICE_CAP, step=50,
                               key="f_price", help=t("l.max_price_help", n=PRICE_CAP))
 
     with st.expander(t("l.more_filters")):
@@ -67,10 +76,10 @@ with st.container(border=True):
 # Résultats
 # --------------------------------------------------------------------------- #
 results = L.list_listings(
-    city=city or None,
+    quartier=quartier or None,
     listing_type=ltype or None,
     offer=offer or None,
-    max_price=max_price if max_price < PRICE_CAP else None,
+    max_price=max_price if max_price < PRICE_CAP else None,   # 0 = filtre actif (aucune annonce)
     gender=gender,
     furnished=furnished,
     charges=charges,
